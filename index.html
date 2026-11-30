@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待辦日曆</title>
+<style>
+:root{color-scheme:light;--bg:#eef2f7;--sf:#fff;--sf2:#f4f6fb;--ink:#1b2430;--mu:#6b7785;--ln:#dde3ec;--ac:#2f5bea;--aci:#fff}
+[data-theme=dark]{color-scheme:dark;--bg:#0f141b;--sf:#171e28;--sf2:#1d2633;--ink:#e8edf4;--mu:#93a0b2;--ln:#2a3545;--ac:#7a9bff;--aci:#0b1020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:20px;margin:0;margin-right:auto}
+.btn{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:6px 12px}
+.btn:hover{background:var(--sf2)}
+.pri{background:var(--ac);color:var(--aci);border-color:var(--ac);font-weight:600}
+.pri:hover{background:var(--ac);filter:brightness(1.08)}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:var(--sf)}
+.seg button{border:0;background:none;padding:6px 14px}
+.seg button.on{background:var(--ac);color:var(--aci);font-weight:600}
+.nav{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+#ttl{font-size:18px;font-weight:700;min-width:150px;text-align:center}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--ln);gap:1px;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.wd{background:var(--sf2);text-align:center;padding:6px 0;color:var(--mu);font-size:13px}
+.cell{background:var(--sf);min-height:100px;padding:5px;cursor:pointer;min-width:0}
+.cell:hover{background:var(--sf2)}
+.cell.out{opacity:.45}
+.dn{font-size:13px;color:var(--mu);width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%}
+.today .dn{background:var(--ac);color:var(--aci);font-weight:700}
+.more{font-size:12px;color:var(--mu);margin-top:3px}
+.scroll{overflow-x:auto}
+.wgrid{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:8px;min-width:930px}
+.col{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px;min-height:300px;display:flex;flex-direction:column;gap:6px}
+.col.today{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.ch{background:none;border:0;text-align:left;padding:0 0 4px;font-weight:700;border-bottom:1px solid var(--ln)}
+.ch small{color:var(--mu);font-weight:400;margin-left:4px}
+.dlist{display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
+.task{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:color-mix(in srgb,var(--c) 16%,var(--sf));border-left:4px solid var(--c);cursor:pointer;font-size:14px;min-width:0}
+.task.sm{padding:2px 5px;font-size:12px;margin-top:3px;border-radius:5px;border-left-width:3px}
+.task.done .tt{text-decoration:line-through;opacity:.5}
+.tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlist .tt{white-space:normal}
+.rp{font-size:11px;color:var(--mu);border:1px solid var(--ln);border-radius:20px;padding:0 6px;white-space:nowrap}
+.empty{text-align:center;color:var(--mu);padding:40px 0}
+.foot{text-align:center;color:var(--mu);font-size:12px;margin-top:18px}
+dialog{border:1px solid var(--ln);border-radius:16px;background:var(--sf);color:var(--ink);padding:20px;width:min(440px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 12px;font-size:18px}
+label,.lab{display:block;font-size:13px;color:var(--mu);margin-top:10px}
+label input,label select{display:block;width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw,.ems{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center}
+.sw button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;background:var(--c)}
+.sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--sf) inset}
+.sw input{width:30px;height:30px;padding:0;border:0;background:none}
+.ems button{width:34px;height:34px;border-radius:8px;border:1px solid var(--ln);background:var(--sf2);font-size:18px}
+.ems button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 22%,var(--sf))}
+.ems input{width:90px;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf2)}
+.act{display:flex;gap:8px;margin-top:18px;align-items:center}
+.act .sp{flex:1}
+.danger{color:#e5484d}
+@media(max-width:640px){.cell{min-height:70px;padding:3px}.task.sm .tt{display:none}.task.sm{justify-content:center}h1{width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📅 待辦日曆</h1>
+    <div class="seg" role="group" aria-label="檢視方式">
+      <button data-v="day">日</button><button data-v="week">週</button><button data-v="month">月</button>
+    </div>
+    <button class="btn" id="theme" aria-label="切換淺色或深色模式"></button>
+    <button class="btn pri" id="add">＋ 新增待辦</button>
+  </header>
+  <div class="nav">
+    <button class="btn" id="prev" aria-label="上一期">‹</button>
+    <div id="ttl"></div>
+    <button class="btn" id="next" aria-label="下一期">›</button>
+    <button class="btn" id="tod">今天</button>
+  </div>
+  <main id="main"></main>
+  <p class="foot">資料只儲存在這個瀏覽器中，清除瀏覽器資料會一併刪除。</p>
+</div>
+
+<dialog id="dlg">
+  <form id="f">
+    <h2 id="dh">新增待辦</h2>
+    <label>事項<input id="fT" required maxlength="60" placeholder="例如：微積分課、繳電費"></label>
+    <div class="row">
+      <label>日期（重複事項的起始日）<input type="date" id="fD" required></label>
+      <label>時間（選填）<input type="time" id="fM"></label>
+    </div>
+    <label>重複
+      <select id="fR">
+        <option value="none">不重複</option>
+        <option value="weekly">每週（同星期幾）</option>
+        <option value="monthly">每月（同日期）</option>
+      </select>
+    </label>
+    <div class="lab">顏色</div><div class="sw" id="sw"></div>
+    <div class="lab">標籤</div><div class="ems" id="em"></div>
+    <div class="act">
+      <button type="button" class="btn danger" id="del">刪除</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="cancel">取消</button>
+      <button class="btn pri">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'todo-cal-v1', TKEY = 'todo-theme';
+const WD = ['日','一','二','三','四','五','六'];
+const COLORS = ['#ef5b5b','#f08a3c','#e8b923','#3fb36b','#22a6b3','#2f5bea','#8e5be8','#e05aa0','#7a8794'];
+const EMOJIS = ['📚','📝','💻','🧪','🏫','🎯','⏰','💰','🧾','🏠','🍱','🏃','🎮','🎂','✈️','⭐'];
+let S = { tasks: [], done: {} }, view = 'month', cur = today(), editing = null, selC = COLORS[5], selE = '📝';
+
+function today(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+const pad = n => String(n).padStart(2,'0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [a,b,c] = s.split('-').map(Number); return new Date(a,b-1,c); };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && Array.isArray(r.tasks)) { S = r; S.done = S.done || {}; } } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('#theme').textContent = t === 'dark' ? '☀️ 淺色' : '🌙 深色';
+  try { localStorage.setItem(TKEY, t); } catch(e) {}
+}
+let th = null;
+try { th = localStorage.getItem(TKEY); } catch(e) {}
+setTheme(th || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+function h(tag, cls, txt){ const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+function occurs(t, ds){
+  if (ds < t.date) return false;
+  if (t.repeat === 'none') return ds === t.date;
+  const d = parse(ds), s = parse(t.date);
+  if (t.repeat === 'weekly') return Math.round((d - s) / 864e5) % 7 === 0;
+  const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+  return d.getDate() === Math.min(s.getDate(), last);
+}
+const tasksOn = ds => S.tasks.filter(t => occurs(t, ds)).sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+
+function taskEl(t, ds, compact){
+  const k = t.id + '@' + ds, done = !!S.done[k];
+  const e = h('div', 'task' + (done ? ' done' : '') + (compact ? ' sm' : ''));
+  e.style.setProperty('--c', t.color);
+  if (!compact) {
+    const cb = h('input'); cb.type = 'checkbox'; cb.checked = done; cb.title = '完成';
+    cb.onclick = ev => { ev.stopPropagation(); if (cb.checked) S.done[k] = 1; else delete S.done[k]; save(); render(); };
+    e.append(cb);
+  }
+  e.append(h('span', 'em', t.emoji || '•'));
+  e.append(h('span', 'tt', (t.time && !compact ? t.time + ' ' : '') + t.title));
+  if (t.repeat !== 'none' && !compact) e.append(h('span', 'rp', t.repeat === 'weekly' ? '每週' : '每月'));
+  e.title = t.title;
+  e.onclick = ev => { ev.stopPropagation(); openDlg(t); };
+  return e;
+}
+
+function monthView(m){
+  const y = cur.getFullYear(), mo = cur.getMonth();
+  $('#ttl').textContent = `${y}年${mo+1}月`;
+  const g = h('div', 'mgrid');
+  WD.forEach(w => g.append(h('div', 'wd', w)));
+  const first = new Date(y, mo, 1), start = addDays(first, -first.getDay());
+  const weeks = Math.ceil((first.getDay() + new Date(y, mo+1, 0).getDate()) / 7);
+  for (let i = 0; i < weeks * 7; i++) {
+    const d = addDays(start, i), ds = fmt(d);
+    const c = h('div', 'cell' + (d.getMonth() !== mo ? ' out' : '') + (ds === fmt(today()) ? ' today' : ''));
+    c.append(h('div', 'dn', d.getDate()));
+    const ts = tasksOn(ds);
+    ts.slice(0,3).forEach(t => c.append(taskEl(t, ds, true)));
+    if (ts.length > 3) c.append(h('div', 'more', `還有 ${ts.length-3} 項`));
+    c.onclick = () => { cur = d; view = 'day'; render(); };
+    g.append(c);
+  }
+  m.append(g);
+}
+
+function weekView(m){
+  const s = addDays(cur, -cur.getDay()), e = addDays(s, 6);
+  $('#ttl').textContent = `${s.getMonth()+1}/${s.getDate()} – ${e.getMonth()+1}/${e.getDate()}`;
+  const sc = h('div', 'scroll'), g = h('div', 'wgrid');
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(s, i), ds = fmt(d);
+    const col = h('div', 'col' + (ds === fmt(today()) ? ' today' : ''));
+    const hd = h('button', 'ch', `${d.getMonth()+1}/${d.getDate()}`);
+    hd.append(h('small', '', '週' + WD[d.getDay()]));
+    hd.onclick = () => { cur = d; view = 'day'; render(); };
+    col.append(hd);
+    tasksOn(ds).forEach(t => col.append(taskEl(t, ds, false)));
+    const ad = h('button', 'btn', '＋'); ad.setAttribute('aria-label', '新增到這天');
+    ad.onclick = () => openDlg(null, ds);
+    col.append(ad);
+    g.append(col);
+  }
+  sc.append(g); m.append(sc);
+}
+
+function dayView(m){
+  const ds = fmt(cur);
+  $('#ttl').textContent = `${cur.getFullYear()}年${cur.getMonth()+1}月${cur.getDate()}日 週${WD[cur.getDay()]}`;
+  const l = h('div', 'dlist'), ts = tasksOn(ds);
+  if (!ts.length) l.append(h('div', 'empty', '這天沒有待辦。按右上角「新增待辦」開始。'));
+  ts.forEach(t => l.append(taskEl(t, ds, false)));
+  m.append(l);
+}
+
+function render(){
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const m = $('#main'); m.replaceChildren();
+  ({ month: monthView, week: weekView, day: dayView })[view](m);
+}
+
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { view = b.dataset.v; render(); });
+function shift(n){
+  if (view === 'month') cur = new Date(cur.getFullYear(), cur.getMonth()+n, 1);
+  else cur = addDays(cur, view === 'week' ? 7*n : n);
+  render();
+}
+$('#prev').onclick = () => shift(-1);
+$('#next').onclick = () => shift(1);
+$('#tod').onclick = () => { cur = today(); render(); };
+$('#add').onclick = () => openDlg(null, fmt(view === 'month' ? today() : cur));
+
+/* Dialog */
+function pickC(c){ selC = c; document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.c === c)); }
+function pickE(e){ selE = e; document.querySelectorAll('#em button').forEach(b => b.classList.toggle('on', b.dataset.e === e)); $('#fE').value = EMOJIS.includes(e) || !e ? '' : e; }
+COLORS.forEach(c => {
+  const b = h('button'); b.type = 'button'; b.dataset.c = c; b.style.setProperty('--c', c); b.setAttribute('aria-label', '顏色 ' + c);
+  b.onclick = () => pickC(c); $('#sw').append(b);
+});
+const cc = h('input'); cc.type = 'color'; cc.title = '自訂顏色'; cc.oninput = () => pickC(cc.value); $('#sw').append(cc);
+const none = h('button', '', '∅'); none.type = 'button'; none.dataset.e = ''; none.title = '不用標籤'; none.onclick = () => pickE(''); $('#em').append(none);
+EMOJIS.forEach(e => { const b = h('button', '', e); b.type = 'button'; b.dataset.e = e; b.onclick = () => pickE(e); $('#em').append(b); });
+const fe = h('input'); fe.id = 'fE'; fe.placeholder = '自訂 emoji'; fe.setAttribute('aria-label', '自訂 emoji');
+fe.oninput = () => { const v = Array.from(fe.value.trim()).slice(0,2).join(''); selE = v; document.querySelectorAll('#em button').forEach(b => b.classList.remove('on')); };
+$('#em').append(fe);
+
+function openDlg(t, date){
+  editing = t || null;
+  $('#dh').textContent = t ? '編輯待辦' : '新增待辦';
+  $('#fT').value = t ? t.title : '';
+  $('#fD').value = t ? t.date : date;
+  $('#fM').value = t ? (t.time || '') : '';
+  $('#fR').value = t ? t.repeat : 'none';
+  $('#del').style.display = t ? '' : 'none';
+  pickC(t ? t.color : COLORS[5]); if (t && !COLORS.includes(t.color)) document.querySelectorAll('#sw button').forEach(b => b.classList.remove('on'));
+  pickE(t ? (t.emoji || '') : '📝');
+  $('#dlg').showModal();
+  $('#fT').focus();
+}
+$('#cancel').onclick = () => $('#dlg').close();
+$('#f').onsubmit = ev => {
+  ev.preventDefault();
+  const o = { title: $('#fT').value.trim(), date: $('#fD').value, time: $('#fM').value, repeat: $('#fR').value, color: selC, emoji: selE };
+  if (!o.title || !o.date) return;
+  if (editing) Object.assign(editing, o);
+  else S.tasks.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), ...o });
+  save(); cur = parse(o.date); $('#dlg').close(); render();
+};
+$('#del').onclick = () => {
+  if (!editing) return;
+  if (!confirm(editing.repeat !== 'none' ? '這是重複事項，會刪除所有日期的這項待辦。確定嗎？' : '確定刪除這項待辦？')) return;
+  S.tasks = S.tasks.filter(t => t !== editing);
+  Object.keys(S.done).forEach(k => { if (k.startsWith(editing.id + '@')) delete S.done[k]; });
+  save(); $('#dlg').close(); render();
+};
+
+render();
+</script>
+</body>
+</html>
